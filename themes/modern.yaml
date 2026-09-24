@@ -1,0 +1,51 @@
+# Modern: rounded Thai looped font, teal accent, roomy layout.
+name: Modern (teal)
+
+page:
+  size: A4
+  margin: 22mm 20mm 22mm 20mm
+
+fonts:
+  heading: IBM Plex Sans Thai Looped
+  body: IBM Plex Sans Thai Looped
+  mono: JetBrains Mono
+  size: 10.5pt
+  lineHeight: 1.7
+  headingWeight: 700
+
+colors:
+  text: "#1e293b"
+  heading: "#0f766e"
+  accent: "#14b8a6"
+  muted: "#64748b"
+  border: "#e2e8f0"
+  tableHeaderBg: "#0f766e"
+  tableHeaderText: "#ffffff"
+  tableStripeBg: "#f0fdfa"
+  codeBg: "#f1f5f9"
+  quoteBg: "#f0fdfa"
+
+header:
+  left: ""
+  center: ""
+  right: ""
+footer:
+  left: "{title}"
+  center: ""
+  right: "{page}"
+
+cover:
+  background: "#0f766e"
+  text: "#ffffff"
+
+options:
+  h1PageBreak: false
+  numberedHeadings: false
+  justify: false
+  headerOnFirstPage: false
+
+css: |
+  h1 { border-bottom: 0; font-size: 2.1em; }
+  h2 { padding-left: 0.5em; border-left: 4px solid #14b8a6; }
+  th, td { border-left: 0; border-right: 0; }
+  table { border-top: 0; }

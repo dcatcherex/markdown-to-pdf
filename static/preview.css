@@ -1,0 +1,29 @@
+/* Screen-only styles for the preview window. Never affects the PDF. */
+@media screen {
+  html { background: #525659; }
+  body { padding-top: 48px; }
+  .pagedjs_pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 48px; }
+  .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); margin: 0 0 20px; }
+
+  .md2pdf-toolbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 1000;
+    display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    background: #202124; color: #e8eaed;
+    font: 13px/1 system-ui, -apple-system, 'Segoe UI', 'Noto Sans Thai', sans-serif;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  }
+  .md2pdf-toolbar .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 6px; }
+  .md2pdf-toolbar select {
+    background: #303134; color: #e8eaed; border: 1px solid #5f6368; border-radius: 6px;
+    padding: 6px 8px; font: inherit; max-width: 320px;
+  }
+  .md2pdf-toolbar .pages { color: #9aa0a6; }
+  .md2pdf-toolbar .spacer { flex: 1; }
+  .md2pdf-toolbar #md2pdf-status { color: #9aa0a6; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .md2pdf-toolbar button {
+    background: #8ab4f8; color: #202124; border: 0; border-radius: 6px;
+    padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .md2pdf-toolbar button:disabled { opacity: 0.6; cursor: wait; }
+}
+@media print { .md2pdf-toolbar { display: none !important; } }

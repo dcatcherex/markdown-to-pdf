@@ -1,0 +1,197 @@
+// Loads a theme (YAML) and turns it into CSS: variables, @page rules, header/footer.
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import { ROOT } from './paths.js';
+
+export const THEMES_DIR = path.join(ROOT, 'themes');
+const FONTSOURCE_DIR = path.join(ROOT, 'node_modules', '@fontsource');
+
+const DEFAULTS = {
+  name: 'Untitled theme',
+  page: { size: 'A4', margin: '20mm 18mm 22mm 18mm' },
+  fonts: {
+    heading: 'IBM Plex Sans Thai',
+    body: 'Sarabun',
+    mono: 'JetBrains Mono',
+    size: '11pt',
+    lineHeight: 1.6,
+    headingWeight: 600,
+  },
+  colors: {
+    text: '#1f2328',
+    heading: '#0b3d91',
+    accent: '#1e6fd9',
+    muted: '#6b7280',
+    border: '#d0d7de',
+    tableHeaderBg: '#eef3fb',
+    tableHeaderText: '#0b3d91',
+    tableStripeBg: '#f8fafc',
+    codeBg: '#f6f8fa',
+    quoteBg: '#f3f6fb',
+  },
+  header: { left: '', center: '', right: '' },
+  footer: { left: '', center: '', right: '{page} / {pages}' },
+  cover: { background: '#0b3d91', text: '#ffffff' },
+  options: {
+    h1PageBreak: false,      // start every H1 on a new page
+    numberedHeadings: false, // auto-number H2/H3 (1., 1.1)
+    justify: false,          // justify body text
+    headerOnFirstPage: true, // show header/footer on the first page
+  },
+  fontFiles: [],             // custom fonts: [{ family, src, weight, style }]
+  css: '',                   // extra raw CSS appended at the end
+};
+
+function deepMerge(base, over) {
+  if (Array.isArray(base) || typeof base !== 'object' || base === null) return over ?? base;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over || {})) {
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) ? deepMerge(base[k] || {}, v) : v;
+  }
+  return out;
+}
+
+export function listThemes() {
+  if (!fs.existsSync(THEMES_DIR)) return [];
+  return fs.readdirSync(THEMES_DIR)
+    .filter((f) => /\.ya?ml$/i.test(f))
+    .map((f) => {
+      const id = f.replace(/\.ya?ml$/i, '');
+      let name = id;
+      try { name = YAML.parse(fs.readFileSync(path.join(THEMES_DIR, f), 'utf8'))?.name || id; } catch {}
+      return { id, name, file: path.join(THEMES_DIR, f) };
+    });
+}
+
+export function resolveThemeFile(theme) {
+  if (!theme) theme = 'default';
+  if (/\.ya?ml$/i.test(theme) && fs.existsSync(theme)) return path.resolve(theme);
+  for (const ext of ['.yaml', '.yml']) {
+    const p = path.join(THEMES_DIR, theme + ext);
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error(`Theme not found: "${theme}". Available: ${listThemes().map((t) => t.id).join(', ')}`);
+}
+
+export function loadTheme(theme) {
+  const file = resolveThemeFile(theme);
+  const raw = YAML.parse(fs.readFileSync(file, 'utf8')) || {};
+  const t = deepMerge(DEFAULTS, raw);
+  t.id = path.basename(file).replace(/\.ya?ml$/i, '');
+  t.file = file;
+  return t;
+}
+
+// ---------- fonts ----------
+
+const slug = (family) => family.trim().replace(/^['"]|['"]$/g, '').toLowerCase().replace(/\s+/g, '-');
+const firstFamily = (stack) => String(stack).split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+
+/** Returns <link> URLs for bundled @fontsource fonts used by the theme. */
+export function fontStylesheets(t) {
+  const families = new Set();
+  for (const key of ['heading', 'body', 'mono']) {
+    for (const fam of String(t.fonts[key] || '').split(',')) families.add(fam.trim().replace(/^['"]|['"]$/g, ''));
+  }
+  const links = [];
+  for (const fam of families) {
+    if (!fam) continue;
+    const dir = path.join(FONTSOURCE_DIR, slug(fam));
+    if (!fs.existsSync(dir)) continue; // system font — the OS provides it
+    for (const f of fs.readdirSync(dir)) {
+      if (/^[1-9]00(-italic)?\.css$/.test(f)) links.push(`/nm/@fontsource/${slug(fam)}/${f}`);
+    }
+  }
+  return links;
+}
+
+const q = (fam) => (/^[\w-]+$/.test(fam) && !/\s/.test(fam) ? fam : `'${fam.replace(/'/g, '')}'`);
+function stack(value, generic) {
+  const fams = String(value).split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  return [...fams.map(q), "'Sarabun'", "'Noto Sans Thai'", 'Tahoma', generic, "'Segoe UI Emoji'", "'Apple Color Emoji'", "'Noto Color Emoji'"].join(', ');
+}
+
+// ---------- header / footer ----------
+
+const cssString = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ') + '"';
+
+/** "{title} — page {page} of {pages}" → CSS content value */
+function contentValue(tpl, meta) {
+  if (!tpl) return 'none';
+  const parts = [];
+  const re = /\{(title|page|pages|date|author|subtitle)\}/g;
+  let last = 0, m;
+  while ((m = re.exec(tpl))) {
+    if (m.index > last) parts.push(cssString(tpl.slice(last, m.index)));
+    const key = m[1];
+    if (key === 'page') parts.push('counter(page)');
+    else if (key === 'pages') parts.push('counter(pages)');
+    else parts.push(cssString(meta[key] ?? ''));
+    last = re.lastIndex;
+  }
+  if (last < tpl.length) parts.push(cssString(tpl.slice(last)));
+  return parts.join(' ') || 'none';
+}
+
+// ---------- CSS ----------
+
+export function themeCSS(t, meta = {}) {
+  const c = t.colors, f = t.fonts, o = t.options;
+  const box = (pos, side) => `  @${pos}-${side} { content: ${contentValue((pos === 'top' ? t.header : t.footer)[side], meta)}; }`;
+  const boxes = ['top', 'bottom'].flatMap((p) => ['left', 'center', 'right'].map((s) => box(p, s))).join('\n');
+  const empty = ['top', 'bottom'].flatMap((p) => ['left', 'center', 'right'].map((s) => `  @${p}-${s} { content: none; }`)).join('\n');
+
+  const custom = (t.fontFiles || []).map((ff) => `@font-face { font-family: '${ff.family}'; src: url('/themefile/${encodeURIComponent(ff.src)}'); font-weight: ${ff.weight || 400}; font-style: ${ff.style || 'normal'}; }`).join('\n');
+
+  return `${custom}
+:root {
+  --font-heading: ${stack(f.heading, 'sans-serif')};
+  --font-body: ${stack(f.body, 'sans-serif')};
+  --font-mono: ${stack(f.mono, 'monospace')};
+  --font-size: ${f.size};
+  --line-height: ${f.lineHeight};
+  --heading-weight: ${f.headingWeight};
+  --c-text: ${c.text};
+  --c-heading: ${c.heading};
+  --c-accent: ${c.accent};
+  --c-muted: ${c.muted};
+  --c-border: ${c.border};
+  --c-th-bg: ${c.tableHeaderBg};
+  --c-th-text: ${c.tableHeaderText};
+  --c-stripe: ${c.tableStripeBg};
+  --c-code-bg: ${c.codeBg};
+  --c-quote-bg: ${c.quoteBg};
+  --c-cover-bg: ${t.cover.background};
+  --c-cover-text: ${t.cover.text};
+  --text-align: ${o.justify ? 'justify' : 'left'};
+}
+
+@page {
+  size: ${t.page.size};
+  margin: ${t.page.margin};
+${boxes}
+}
+${o.headerOnFirstPage ? '' : `@page :first {\n${empty}\n}`}
+@page cover {
+  margin: 0;
+${empty}
+}
+@page {
+  @top-left, @top-center, @top-right, @bottom-left, @bottom-center, @bottom-right {
+    font-family: var(--font-body);
+    font-size: 8.5pt;
+    color: var(--c-muted);
+  }
+}
+
+${o.h1PageBreak ? 'main h1:not(:first-child) { break-before: page; }' : ''}
+${o.numberedHeadings ? `
+main { counter-reset: h2; }
+main h2 { counter-reset: h3; }
+main h2::before { counter-increment: h2; content: counter(h2) ". "; }
+main h3::before { counter-increment: h3; content: counter(h2) "." counter(h3) " "; }` : ''}
+
+${t.css || ''}
+`;
+}

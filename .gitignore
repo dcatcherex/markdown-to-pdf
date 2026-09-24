@@ -1,0 +1,7 @@
+node_modules/
+*.pdf
+out/
+test/
+
+# personal documents used for testing (not part of the tool)
+example md/

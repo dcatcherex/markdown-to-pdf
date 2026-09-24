@@ -1,0 +1,38 @@
+{
+  "name": "md2pdf",
+  "version": "0.1.0",
+  "description": "Markdown to PDF with themes. The preview and the PDF use the same engine, so they look identical.",
+  "type": "module",
+  "bin": {
+    "md2pdf": "./bin/md2pdf.js"
+  },
+  "scripts": {
+    "preview": "node bin/md2pdf.js preview",
+    "export": "node bin/md2pdf.js export"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-thai": "^5.3.0",
+    "@fontsource/ibm-plex-sans-thai-looped": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/noto-sans-thai": "^5.3.0",
+    "@fontsource/noto-serif-thai": "^5.3.0",
+    "@fontsource/sarabun": "^5.3.0",
+    "gray-matter": "^4.0.3",
+    "highlight.js": "^11.12.0",
+    "katex": "^0.18.9",
+    "markdown-it": "^15.0.2",
+    "markdown-it-anchor": "^10.0.0",
+    "markdown-it-attrs": "^5.0.1",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "markdown-it-texmath": "^1.0.0",
+    "mermaid": "^12.0.0",
+    "pagedjs": "^0.4.3",
+    "playwright-core": "^1.63.0",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,52 @@
+# md2pdf theme — copy this file, rename it, and change anything you like.
+# Fonts bundled offline: Sarabun, IBM Plex Sans Thai, IBM Plex Sans Thai Looped,
+# Noto Sans Thai, Noto Serif Thai, JetBrains Mono. Any font installed on your
+# computer also works (e.g. "TH Sarabun New", "Leelawadee UI", "Tahoma").
+name: Default (clean blue)
+
+page:
+  size: A4                    # A4, A5, Letter, or "210mm 297mm"; add "landscape" e.g. "A4 landscape"
+  margin: 20mm 18mm 22mm 18mm # top right bottom left
+
+fonts:
+  heading: IBM Plex Sans Thai
+  body: Sarabun
+  mono: JetBrains Mono
+  size: 11pt
+  lineHeight: 1.6
+  headingWeight: 600
+
+colors:
+  text: "#1f2328"
+  heading: "#0b3d91"
+  accent: "#1e6fd9"
+  muted: "#6b7280"
+  border: "#d0d7de"
+  tableHeaderBg: "#eef3fb"
+  tableHeaderText: "#0b3d91"
+  tableStripeBg: "#f8fafc"
+  codeBg: "#f6f8fa"
+  quoteBg: "#f3f6fb"
+
+# Header/footer: left / center / right. Placeholders: {title} {page} {pages} {author} {date}
+header:
+  left: ""
+  center: ""
+  right: "{title}"
+footer:
+  left: ""
+  center: ""
+  right: "{page} / {pages}"
+
+cover:
+  background: "#0b3d91"
+  text: "#ffffff"
+
+options:
+  h1PageBreak: false
+  numberedHeadings: false
+  justify: false
+  headerOnFirstPage: false
+
+# Extra CSS for anything not covered above:
+css: |
