@@ -19,8 +19,21 @@
       window.MD2PDF_PAGES = flow && flow.total;
       window.MD2PDF_DONE = true;
       if (cfg.mode === 'preview') setupPreview(flow);
+      if (cfg.mode === 'embed') setupEmbed(flow);
     },
   };
+
+  // Inside the theme editor: screen styles only, tell the editor we're ready, no toolbar.
+  function setupEmbed(flow) {
+    document.documentElement.classList.add('md2pdf-embed');
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/static/preview.css';
+    css.onload = () => parent.postMessage({ type: 'md2pdf-ready', pages: flow ? flow.total : 0 }, '*');
+    document.head.appendChild(css);
+    const es = new EventSource('/events');
+    es.onmessage = (ev) => { if (ev.data === 'reload') parent.postMessage({ type: 'md2pdf-changed' }, '*'); };
+  }
 
   function setupPreview(flow) {
     const params = new URLSearchParams(location.search);
@@ -47,6 +60,7 @@
       <span class="pages">${flow ? flow.total : '?'} pages</span>
       <span class="spacer"></span>
       <span id="md2pdf-status"></span>
+      <button id="md2pdf-edit" class="secondary" title="Open the theme editor">Edit theme</button>
       <button id="md2pdf-export" title="Save PDF next to the .md file">Export PDF</button>`;
     document.body.appendChild(bar);
 
@@ -68,6 +82,10 @@
     };
     fileSel.onchange = () => go(decodeURIComponent(fileSel.value), params.get('theme') || '');
     themeSel.onchange = () => go(cfg.file, themeSel.value);
+
+    bar.querySelector('#md2pdf-edit').onclick = () => {
+      location.href = '/editor?' + new URLSearchParams({ file: cfg.file, theme: cfg.theme });
+    };
 
     bar.querySelector('#md2pdf-export').onclick = async (e) => {
       const btn = e.currentTarget;

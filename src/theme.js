@@ -74,7 +74,42 @@ export function resolveThemeFile(theme) {
   throw new Error(`Theme not found: "${theme}". Available: ${listThemes().map((t) => t.id).join(', ')}`);
 }
 
+// ---------- drafts (unsaved themes from the theme editor, kept in memory) ----------
+
+const drafts = new Map();
+export function setDraft(key, data) { drafts.set(String(key), data || {}); }
+
+/** Theme data with every default filled in (what the editor shows). */
+export function themeData(theme) {
+  const t = loadTheme(theme);
+  const { id, file, ...data } = t;
+  return data;
+}
+
+const THEME_ID = /^[a-z0-9][a-z0-9_-]{0,40}$/;
+/** Write a theme to themes/<id>.yaml. Returns the file path. */
+export function saveTheme(id, data, { overwrite = false } = {}) {
+  if (!THEME_ID.test(id || '')) throw new Error('Theme id must be lowercase letters, numbers, - or _ (e.g. "edlab")');
+  const file = path.join(THEMES_DIR, id + '.yaml');
+  if (fs.existsSync(file) && !overwrite) {
+    const err = new Error(`Theme "${id}" already exists`);
+    err.code = 'EEXIST';
+    throw err;
+  }
+  const clean = deepMerge(DEFAULTS, data || {});
+  delete clean.id; delete clean.file;
+  const header = `# md2pdf theme "${id}" — made with the theme editor. You can also edit this file by hand.\n`;
+  fs.writeFileSync(file, header + YAML.stringify(clean, { lineWidth: 0 }));
+  return file;
+}
+
 export function loadTheme(theme) {
+  if (typeof theme === 'string' && theme.startsWith('draft:')) {
+    const t = deepMerge(DEFAULTS, drafts.get(theme.slice(6)) || {});
+    t.id = theme;
+    t.file = path.join(THEMES_DIR, '_draft.yaml');
+    return t;
+  }
   const file = resolveThemeFile(theme);
   const raw = YAML.parse(fs.readFileSync(file, 'utf8')) || {};
   const t = deepMerge(DEFAULTS, raw);
@@ -187,10 +222,11 @@ ${empty}
 
 ${o.h1PageBreak ? 'main h1:not(:first-child) { break-before: page; }' : ''}
 ${o.numberedHeadings ? `
-main { counter-reset: h2; }
-main h2 { counter-reset: h3; }
-main h2::before { counter-increment: h2; content: counter(h2) ". "; }
-main h3::before { counter-increment: h3; content: counter(h2) "." counter(h3) " "; }` : ''}
+body { counter-reset: h2 h3; }
+main h2 { counter-increment: h2; counter-reset: h3; }
+main h3 { counter-increment: h3; }
+main h2::before { content: counter(h2) ". "; }
+main h3::before { content: counter(h2) "." counter(h3) " "; }` : ''}
 
 ${t.css || ''}
 `;

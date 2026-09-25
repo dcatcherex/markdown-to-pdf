@@ -2,6 +2,8 @@
 @media screen {
   html { background: #525659; }
   body { padding-top: 48px; }
+  .md2pdf-embed body { padding-top: 0; }
+  .md2pdf-embed .pagedjs_pages { transform-origin: top center; }
   .pagedjs_pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 48px; }
   .pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); margin: 0 0 20px; }
 
@@ -24,6 +26,7 @@
     background: #8ab4f8; color: #202124; border: 0; border-radius: 6px;
     padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
   }
+  .md2pdf-toolbar button.secondary { background: transparent; color: #e8eaed; border: 1px solid #5f6368; }
   .md2pdf-toolbar button:disabled { opacity: 0.6; cursor: wait; }
 }
 @media print { .md2pdf-toolbar { display: none !important; } }

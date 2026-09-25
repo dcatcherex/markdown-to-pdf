@@ -4,7 +4,8 @@ import path from 'node:path';
 import http from 'node:http';
 import { ROOT } from './paths.js';
 import { renderFile } from './render.js';
-import { listThemes, THEMES_DIR } from './theme.js';
+import { listThemes, THEMES_DIR, themeData, setDraft, saveTheme } from './theme.js';
+import { bundledFonts, systemFonts } from './fonts.js';
 import { printToPdf } from './pdf.js';
 
 const MIME = {
@@ -26,6 +27,12 @@ function sendFile(res, base, rel) {
 }
 const notFound = (res) => { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); };
 const json = (res, obj, code = 200) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+
+async function readJson(req) {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  return JSON.parse(body || '{}');
+}
 
 export function listMarkdown(dir) {
   const out = [];
@@ -75,7 +82,7 @@ export function startServer(o) {
         const dirRel = path.relative(root, path.dirname(abs)).split(path.sep).filter(Boolean).map(encodeURIComponent).join('/');
         const { html } = renderFile(abs, {
           theme: url.searchParams.get('theme') || o.theme || undefined,
-          mode: url.searchParams.get('mode') === 'print' ? 'print' : 'preview',
+          mode: ['print', 'embed'].includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'preview',
           assetBase: '/files/' + (dirRel ? dirRel + '/' : ''),
           fileId, cover: o.cover, toc: o.toc,
         });
@@ -92,10 +99,30 @@ export function startServer(o) {
       if (p === '/api/files') return json(res, listMarkdown(root));
       if (p === '/api/themes') return json(res, listThemes().map(({ id, name }) => ({ id, name })));
 
+      // ----- theme editor -----
+      if (p === '/editor') return sendFile(res, path.join(ROOT, 'static'), 'editor.html');
+      if (p === '/api/theme') {
+        try { return json(res, themeData(url.searchParams.get('id') || 'default')); }
+        catch (e) { return json(res, { error: e.message }, 404); }
+      }
+      if (p === '/api/fonts') return json(res, { bundled: bundledFonts(), system: await systemFonts() });
+      if (p === '/api/draft' && req.method === 'POST') {
+        const { key, theme } = await readJson(req);
+        setDraft(key, theme);
+        return json(res, { ok: true });
+      }
+      if (p === '/api/theme/save' && req.method === 'POST') {
+        const { id, theme, overwrite } = await readJson(req);
+        try {
+          const file = saveTheme(id, theme, { overwrite });
+          return json(res, { ok: true, id, file });
+        } catch (e) {
+          return json(res, { ok: false, error: e.message, exists: e.code === 'EEXIST' }, e.code === 'EEXIST' ? 200 : 400);
+        }
+      }
+
       if (p === '/api/export' && req.method === 'POST') {
-        let body = '';
-        for await (const chunk of req) body += chunk;
-        const { file, theme } = JSON.parse(body || '{}');
+        const { file, theme } = await readJson(req);
         try {
           const r = await exportOne(file, theme);
           return json(res, { ok: true, out: r.out, pages: r.pages });

@@ -20,6 +20,7 @@ To use another Chromium browser, set `MD2PDF_BROWSER` to its .exe path.
 **Drag & drop (Windows)**
 - Drop `.md` files or a folder onto **`md2pdf.bat`**. The PDFs are saved next to the `.md` files.
 - Drop a `.md` file or folder onto **`preview.bat`** to open the live preview. Use **Export PDF** in the toolbar to save.
+- Double-click **`theme-editor.bat`** to design a theme with a live preview.
 
 **Terminal**
 ```
@@ -29,6 +30,7 @@ node bin/md2pdf.js report.md --cover --toc           # add a cover page + table 
 node bin/md2pdf.js "example md" --out pdf            # a whole folder, PDFs into ./pdf
 node bin/md2pdf.js report.md --watch                 # re-export every time you save
 node bin/md2pdf.js preview report.md                 # live preview in your browser
+node bin/md2pdf.js editor report.md                  # theme editor with live preview
 node bin/md2pdf.js themes                            # list themes
 ```
 Run `npm link` once to use the shorter `md2pdf ...` from any folder.
@@ -49,6 +51,17 @@ tocTitle: สารบัญ
 ---
 ```
 Without frontmatter, the title comes from the first `# Heading`.
+
+## Theme editor
+
+Double-click **`theme-editor.bat`**, or drop your own `.md` file onto it (or run `node bin/md2pdf.js editor report.md`).
+You can also click **Edit theme** in the preview toolbar.
+
+- Change page size, margins, fonts, sizes, colors, header/footer, options and custom CSS on the left, and the real page layout updates on the right.
+- Colors change instantly. Changes that move text around (fonts, sizes, margins) re-flow the pages in about a second.
+- **Save theme** writes `themes/<name>.yaml`. It then appears in every theme dropdown and works with `--theme <name>`.
+- **Export PDF** saves a PDF with the current settings, even before you save the theme.
+- The font list shows the bundled fonts (same on every computer) and the fonts installed on your computer.
 
 ## Themes
 
@@ -97,4 +110,6 @@ math (`$...$`, `$$...$$`), Mermaid diagrams (```` ```mermaid ````), and PDF book
 | `src/theme.js` | Theme YAML → CSS |
 | `src/server.js` | Local server for the preview and export |
 | `src/pdf.js` | Prints to PDF with Edge/Chrome |
+| `src/fonts.js` | Font lists for the theme editor |
+| `static/editor.*` | Theme editor page |
 | `static/base.css` | Base document styles (all driven by theme variables) |

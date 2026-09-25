@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { startServer, listMarkdown } from '../src/server.js';
 import { closeBrowser } from '../src/pdf.js';
 import { listThemes } from '../src/theme.js';
+import { ROOT as ROOT_DIR } from '../src/paths.js';
 
 const HELP = `
 md2pdf — Markdown → PDF with the same layout every time
@@ -14,6 +15,7 @@ md2pdf — Markdown → PDF with the same layout every time
 Usage
   md2pdf <file.md | folder> [more files...]   Export PDF(s) next to the .md files
   md2pdf preview <file.md | folder>           Open a live preview in your browser
+  md2pdf editor [file.md | folder]            Theme editor: adjust a theme with a live preview, save it
   md2pdf themes                               List available themes
 
 Options
@@ -118,7 +120,7 @@ async function watchExport(inputs) {
   }
 }
 
-async function preview(input) {
+async function preview(input, page = '') {
   const abs = path.resolve(input || '.');
   if (!fs.existsSync(abs)) { console.error(`✗ Not found: ${input}`); process.exit(1); }
   const isDir = fs.statSync(abs).isDirectory();
@@ -129,7 +131,10 @@ async function preview(input) {
     port: a.port ? Number(a.port) : 0,
     initialFile: isDir ? undefined : path.basename(abs),
   });
-  const url = `http://127.0.0.1:${srv.port}/`;
+  const first = isDir ? listMarkdown(root)[0] : path.basename(abs);
+  const url = page === 'editor'
+    ? `http://127.0.0.1:${srv.port}/editor?` + new URLSearchParams({ file: first || '', theme: a.theme || 'default' })
+    : `http://127.0.0.1:${srv.port}/`;
   console.log(`Preview: ${url}\nEdits to the .md or theme files reload the page automatically. Ctrl+C to stop.`);
   if (!a['no-open']) openBrowser(url);
   const stop = async () => { await srv.close(); await closeBrowser(); process.exit(0); };
@@ -146,6 +151,7 @@ async function main() {
     return;
   }
   if (cmd === 'preview') return preview(rest[0]);
+  if (cmd === 'editor') return preview(rest[0] || path.join(ROOT_DIR, 'samples'), 'editor');
 
   const inputs = cmd === 'export' ? rest : positionals;
   if (a.watch) return watchExport(inputs);
