@@ -1,7 +1,20 @@
+# installed packages (re-created by npm install)
 node_modules/
+
+# generated files
 *.pdf
 out/
 test/
 
 # personal documents used for testing (not part of the tool)
 example md/
+
+# files saved from Claude chats
+Claude outputs/
+
+# Windows / editor / npm leftovers
+Thumbs.db
+desktop.ini
+.vscode/
+npm-debug.log*
+.env

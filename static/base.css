@@ -135,4 +135,4 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 .toc li.toc-l4, .toc li.toc-l5, .toc li.toc-l6 { padding-left: 2.8em; font-size: 0.9em; }
 .toc a { color: var(--c-text); display: flex; }
 .toc a .toc-text { flex: 1; }
-.toc a::after { content: target-counter(attr(href), page); color: var(--c-muted); padding-left: 0.8em; }
+.toc a::after { content: target-counter(attr(data-target), page); color: var(--c-muted); padding-left: 0.8em; }

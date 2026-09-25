@@ -3,6 +3,8 @@
 Turn Markdown (from any AI) into a PDF with **your** layout: fonts, colors, header and footer, cover page, table of contents.
 The live preview and the exported PDF are the **same page rendered by the same engine** (Chromium + Paged.js), so what you see is exactly what you get.
 
+**Docs:** [User manual](USER_MANUAL.md) for everyday use · [Architecture](ARCHITECTURE.md) for how it works and how to extend it
+
 ## Setup (once)
 
 1. Install **Node.js 18+** from https://nodejs.org

@@ -27,10 +27,11 @@ function makeMarkdown() {
       return `<pre class="hljs"><code>${esc(code)}</code></pre>`;
     },
   });
-  let n = 0;
   md.use(anchor, {
-    // Thai-safe ids: keep letters, marks and numbers; prefix to keep them valid & unique
-    slugify: (s) => `h${++n}-` + s.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60),
+    // GitHub-style ids (Thai kept), so links like [see](#1-install) work on GitHub and in the PDF.
+    // Duplicates get -1, -2 … like GitHub.
+    slugify: (s) => s.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section',
+    uniqueSlugStartIndex: 1,
   });
   md.use(footnote).use(taskLists, { enabled: false }).use(attrs, { allowedAttributes: ['id', 'class', 'style'] });
   md.use(texmath, { engine: katex, delimiters: 'dollars', katexOptions: { throwOnError: false } });
@@ -44,18 +45,24 @@ function preprocess(src) {
     .replace(/^[ \t]*(<!--\s*page-?break\s*-->|\\newpage|\\pagebreak)[ \t]*$/gim, '\n<div class="page-break"></div>\n');
 }
 
+/**
+ * Table of contents. Page numbers use CSS target-counter(), which Paged.js looks up with a CSS
+ * selector. Heading ids may start with a digit ("1-install"), which isn't a valid selector, so each
+ * heading also gets an invisible <span id="_tN"> that the TOC points to for its page number.
+ */
 function buildToc(html, depth, tocTitle) {
   const items = [];
-  const re = /<h([1-6])[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g;
-  let m;
-  while ((m = re.exec(html))) {
-    const level = Number(m[1]);
-    if (level < 2 || level > depth) continue;
-    const text = m[3].replace(/<[^>]+>/g, '').trim();
-    items.push(`<li class="toc-l${level}"><a href="#${m[2]}"><span class="toc-text">${text}</span></a></li>`);
-  }
-  if (!items.length) return '';
-  return `<nav class="toc"><h2 class="toc-title">${esc(tocTitle)}</h2><ol>${items.join('')}</ol></nav>`;
+  let n = 0;
+  const body = html.replace(/<h([1-6])([^>]*\sid="([^"]+)"[^>]*)>([\s\S]*?)<\/h\1>/g, (all, lvl, attrs, id, inner) => {
+    const level = Number(lvl);
+    if (level < 2 || level > depth) return all;
+    const target = `_t${++n}`;
+    const text = inner.replace(/<[^>]+>/g, '').trim();
+    items.push(`<li class="toc-l${level}"><a href="#${id}" data-target="#${target}"><span class="toc-text">${text}</span></a></li>`);
+    return `<h${lvl}${attrs}><span id="${target}" class="toc-target"></span>${inner}</h${lvl}>`;
+  });
+  if (!items.length) return { toc: '', body: html };
+  return { toc: `<nav class="toc"><h2 class="toc-title">${esc(tocTitle)}</h2><ol>${items.join('')}</ol></nav>`, body };
 }
 
 /**
@@ -91,7 +98,11 @@ export function renderFile(file, opts = {}) {
 
   // Table of contents (frontmatter `toc: true` / `toc: 3` or --toc)
   const tocOpt = opts.toc ?? fm.toc ?? false;
-  const toc = tocOpt ? buildToc(body, typeof tocOpt === 'number' ? tocOpt : 3, fm.tocTitle || (/[\u0E00-\u0E7F]/.test(content) ? 'สารบัญ' : 'Contents')) : '';
+  let toc = '';
+  if (tocOpt) {
+    const tocTitle = fm.tocTitle || (/[\u0E00-\u0E7F]/.test(content) ? 'สารบัญ' : 'Contents');
+    ({ toc, body } = buildToc(body, typeof tocOpt === 'number' ? tocOpt : 3, tocTitle));
+  }
 
   const needsMath = /class="katex/.test(body);
   const needsMermaid = /class="mermaid"/.test(body);
