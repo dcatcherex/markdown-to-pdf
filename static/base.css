@@ -99,7 +99,9 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 .footnote-ref a { font-size: 0.8em; }
 
 /* ---------- page breaks ---------- */
-.page-break { break-after: page; height: 0; }
+/* A page-break marker is removed when rendering and this class is put on the element after it.
+   (An empty marker element would get a page to itself when it falls at the end of a page.) */
+.break-before { break-before: page; }
 
 /* ---------- cover ---------- */
 .cover {

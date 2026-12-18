@@ -43,6 +43,66 @@ const DEFAULTS = {
   css: '',                   // extra raw CSS appended at the end
 };
 
+// ---------- devices (screen-sized PDFs) ----------
+// A device preset is laid on top of any theme: it keeps the theme's fonts and colors and changes the
+// page to the screen's shape, with margins, text size and header/footer that suit reading on it.
+// PDF readers fit the page width to the screen, so the page's proportions matter more than its size.
+export const DEVICES = {
+  phone: {
+    name: 'Phone (6–7")',
+    page: { size: '90mm 160mm', margin: '7mm 6mm 10mm 6mm', boxFontSize: '7pt' },
+    fonts: { size: '10.5pt', lineHeight: 1.55 },
+    header: { left: '', center: '', right: '' },
+    footer: { left: '', center: '{page} / {pages}', right: '' },
+    css: `
+h1 { font-size: 1.6em; } h2 { font-size: 1.3em; } h3 { font-size: 1.1em; }
+ul, ol { padding-left: 1.2em; }
+blockquote { padding: 0.5em 0.7em; border-left-width: 3px; }
+table { font-size: 0.82em; } th, td { padding: 0.3em 0.4em; }
+pre.hljs { font-size: 0.85em; padding: 0.6em 0.7em; }
+.cover { padding: 0 8mm; } .cover-title { font-size: 2em; }`,
+  },
+  tablet8: {
+    name: 'Tablet 8"',
+    page: { size: '120mm 180mm', margin: '11mm 10mm 13mm 10mm', boxFontSize: '7.5pt' },
+    fonts: { size: '10.5pt', lineHeight: 1.6 },
+    css: `
+table { font-size: 0.9em; } th, td { padding: 0.4em 0.5em; }
+.cover { padding: 0 12mm; } .cover-title { font-size: 2.3em; }`,
+  },
+  tablet10: {
+    name: 'Tablet 10" or larger',
+    page: { size: '160mm 228mm', margin: '14mm 14mm 16mm 14mm', boxFontSize: '8pt' },
+    fonts: { size: '11pt', lineHeight: 1.6 },
+    css: '.cover { padding: 0 15mm; }',
+  },
+};
+
+/** "phone", "tablet10-landscape", … → the preset (landscape swaps width and height), or null. */
+export function devicePreset(device) {
+  if (!device || device === 'none' || device === 'theme') return null;
+  const m = String(device).toLowerCase().match(/^([a-z0-9]+)(-landscape)?$/);
+  const base = m && DEVICES[m[1]];
+  if (!base) throw new Error(`Unknown device: "${device}". Available: ${Object.keys(DEVICES).join(', ')} (add -landscape to turn one)`);
+  if (!m[2]) return base;
+  const [w, h] = base.page.size.split(' ');
+  return { ...base, name: base.name + ' landscape', page: { ...base.page, size: `${h} ${w}` } };
+}
+
+/** Lay a device preset over a loaded theme. Long words and URLs always wrap on small pages. */
+export function applyDevice(t, device) {
+  const d = devicePreset(device);
+  if (!d) return t;
+  const { name, css, ...rest } = d;
+  const out = deepMerge(t, rest);
+  out.device = device;
+  out.css = `${t.css || ''}
+/* device: ${name} */
+main.doc { overflow-wrap: anywhere; }
+${css || ''}`;
+  return out;
+}
+
 function deepMerge(base, over) {
   if (Array.isArray(base) || typeof base !== 'object' || base === null) return over ?? base;
   const out = { ...base };
@@ -103,7 +163,11 @@ export function saveTheme(id, data, { overwrite = false } = {}) {
   return file;
 }
 
-export function loadTheme(theme) {
+export function loadTheme(theme, { device } = {}) {
+  return applyDevice(loadBaseTheme(theme), device);
+}
+
+function loadBaseTheme(theme) {
   if (typeof theme === 'string' && theme.startsWith('draft:')) {
     const t = deepMerge(DEFAULTS, drafts.get(theme.slice(6)) || {});
     t.id = theme;
@@ -215,7 +279,7 @@ ${empty}
 @page {
   @top-left, @top-center, @top-right, @bottom-left, @bottom-center, @bottom-right {
     font-family: var(--font-body);
-    font-size: 8.5pt;
+    font-size: ${t.page.boxFontSize || '8.5pt'};
     color: var(--c-muted);
   }
 }

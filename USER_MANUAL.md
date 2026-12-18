@@ -80,6 +80,24 @@ There are three ways to choose a theme, from strongest to weakest:
 
 If you don't choose one, `default` is used.
 
+### PDFs for reading on a phone or tablet
+
+An A4 page is too small to read on a phone. Choose a **device** to make pages shaped like the screen. A PDF reader then fits one page to the screen, so you never need to zoom or scroll sideways. The device works with any theme: you keep the theme's fonts and colors.
+
+| Device | Page size | For |
+| --- | --- | --- |
+| `phone` | 90 × 160 mm | Phones, 6–7" screens. Page number only, no header |
+| `tablet8` | 120 × 180 mm | 8" tablets (iPad mini, small Android tablets) |
+| `tablet10` | 160 × 228 mm | Tablets of 10" or more (iPad, iPad Air/Pro, Galaxy Tab) |
+
+Add `-landscape` to turn the page sideways, for example `tablet10-landscape`.
+
+- **In the preview**, pick a device from the page-size list next to the theme list, then click **Export PDF**. The file is saved as `report-phone.pdf`, `report-tablet8.pdf`, and so on, so it doesn't replace your A4 PDF.
+- **On the command line:** `md2pdf report.md --device phone`, or `--device all` for all three PDFs at once.
+- **In the file:** add `device: phone` to the frontmatter.
+
+Tips for phone PDFs: tables with more than 3–4 columns and wide Mermaid diagrams become small. Use `flowchart TD` (top to bottom) instead of `LR` for diagrams.
+
 ## 5. Make your own theme with the theme editor
 
 Open it in any of these ways:
@@ -143,6 +161,7 @@ subtitle: สำหรับ The Art Plastic Surgery Hospital
 author: Jone
 date: 2026-09-24
 theme: formal
+device: phone      # page sized for a phone: phone, tablet8, tablet10 (see section 4)
 cover: true        # adds a cover page
 toc: true          # adds a table of contents with page numbers (toc: 2 = only ## headings)
 tocTitle: สารบัญ    # default: สารบัญ for Thai documents, Contents otherwise
@@ -183,19 +202,22 @@ Open a terminal (PowerShell) in the md2pdf folder. After running `npm link` once
 md2pdf report.md                          # report.pdf next to it
 md2pdf report.md --theme formal           # choose a theme
 md2pdf report.md --cover --toc            # add a cover page and table of contents
+md2pdf report.md --device phone           # report-phone.pdf, sized for a phone
+md2pdf report.md --device all             # one PDF each for phone, tablet8, tablet10
 md2pdf a.md b.md c.md                     # several files
 md2pdf "D:\docs\meeting notes"            # every .md in a folder
 md2pdf "D:\docs" --out "D:\docs\pdf"      # put the PDFs in another folder
 md2pdf report.md --watch                  # re-export every time you save
 md2pdf preview report.md                  # live preview
 md2pdf editor report.md                   # theme editor
-md2pdf themes                             # list themes
+md2pdf themes                             # list themes and devices
 md2pdf --help
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `-t`, `--theme <name or file.yaml>` | Theme to use |
+| `-d`, `--device <name>` | Pages sized for a screen: `phone`, `tablet8`, `tablet10` (add `-landscape`). For export, a comma list or `all` makes one PDF per device |
 | `-o`, `--out <folder>` | Where to save PDFs |
 | `--cover` | Add a cover page |
 | `--toc` | Add a table of contents |

@@ -52,7 +52,7 @@ samples/showcase.md  A document that uses every feature
 `renderFile(file, opts)` returns one complete HTML page.
 
 1. **Read and split frontmatter** with `gray-matter` (`title`, `subtitle`, `author`, `date`, `theme`, `cover`, `toc`, `tocTitle`, `lang`).
-2. **Preprocess**: `<!-- pagebreak -->`, `\newpage` or `\pagebreak` alone on a line becomes `<div class="page-break">`.
+2. **Preprocess**: `<!-- pagebreak -->`, `\newpage` or `\pagebreak` alone on a line becomes `<div class="page-break">`. After markdown-it runs, each marker is removed and the element after it gets `class="break-before"`. An empty marker element would get a page to itself (a blank page) when it falls at the end of a page.
 3. **markdown-it** with plugins:
    - `markdown-it-anchor`: heading ids. The custom slug keeps Thai letters and combining marks and adds a counter prefix (`h3-การติดตั้ง`) so ids are unique and valid.
    - `markdown-it-footnote`, `markdown-it-task-lists`, `markdown-it-attrs` (`{.class #id}`).
@@ -112,6 +112,8 @@ options{h1PageBreak, numberedHeadings, justify, headerOnFirstPage}, fontFiles[],
 **Drafts.** The editor's unsaved theme lives in memory (`setDraft(key, data)`) and is used through the theme id `draft:<key>`. It works everywhere a theme id works, including export.
 
 **Saving.** `saveTheme(id, data, {overwrite})` checks `id` against `^[a-z0-9][a-z0-9_-]{0,40}$` and writes `themes/<id>.yaml` with defaults filled in.
+
+**Devices.** `DEVICES` (`phone`, `tablet8`, `tablet10`) are partial themes for reading on a screen: a page with the screen's proportions, smaller margins, text size, header/footer, `page.boxFontSize` for the margin boxes, and extra CSS (tighter tables and code, `overflow-wrap: anywhere`). `loadTheme(theme, { device })` merges one over the loaded theme, so it works with every theme and draft. `-landscape` swaps width and height. Order: URL `?device=` or CLI `--device` → frontmatter `device:` → none; `device=none` means "the theme's own page". With a device, the PDF is named `<name>-<device>.pdf`.
 
 ## 6. Server (`src/server.js`)
 

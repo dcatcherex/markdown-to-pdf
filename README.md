@@ -29,6 +29,8 @@ To use another Chromium browser, set `MD2PDF_BROWSER` to its .exe path.
 node bin/md2pdf.js report.md                         # export report.pdf next to it
 node bin/md2pdf.js report.md --theme formal          # choose a theme
 node bin/md2pdf.js report.md --cover --toc           # add a cover page + table of contents
+node bin/md2pdf.js report.md --device phone          # report-phone.pdf, pages sized for a phone
+node bin/md2pdf.js report.md --device all            # phone + 8" tablet + 10" tablet PDFs
 node bin/md2pdf.js "example md" --out pdf            # a whole folder, PDFs into ./pdf
 node bin/md2pdf.js report.md --watch                 # re-export every time you save
 node bin/md2pdf.js preview report.md                 # live preview in your browser

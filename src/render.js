@@ -67,14 +67,19 @@ function buildToc(html, depth, tocTitle) {
 
 /**
  * @param {string} file   absolute path of the .md file
- * @param {object} opts   { theme, mode: 'preview'|'print', assetBase, cover, toc }
+ * @param {object} opts   { theme, device, mode: 'preview'|'print', assetBase, cover, toc }
  */
 export function renderFile(file, opts = {}) {
   const src = fs.readFileSync(file, 'utf8');
   const { data: fm, content } = matter(src);
-  const theme = loadTheme(opts.theme || fm.theme || 'default');
+  const theme = loadTheme(opts.theme || fm.theme || 'default', { device: opts.device || fm.device });
   const md = makeMarkdown();
   let body = md.render(preprocess(content));
+  // Page-break markers → a class on the element that follows them
+  body = body.replace(/<div class="page-break"><\/div>\s*(?:<div class="page-break"><\/div>\s*)*(<([a-z][a-z0-9]*)\b[^>]*>|$)/gi, (all, tag) => {
+    if (!tag) return '';
+    return /\sclass="/.test(tag) ? tag.replace(/\sclass="/, ' class="break-before ') : tag.replace(/^<([a-z][a-z0-9]*)/i, '<$1 class="break-before"');
+  });
 
   // Title: frontmatter → first H1 → file name
   const h1 = body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
@@ -121,7 +126,7 @@ ${fonts.map((h) => `<link rel="stylesheet" href="${h}">`).join('\n')}
 ${needsMath ? '<link rel="stylesheet" href="/nm/katex/dist/katex.min.css">' : ''}
 <link rel="stylesheet" href="/static/base.css">
 <style id="theme-css">${themeCSS(theme, meta)}</style>
-<script>window.MD2PDF = ${JSON.stringify({ mode: opts.mode || 'print', theme: theme.id, file: opts.fileId ?? '' })};</script>
+<script>window.MD2PDF = ${JSON.stringify({ mode: opts.mode || 'print', theme: theme.id, device: theme.device || '', file: opts.fileId ?? '' })};</script>
 ${needsMermaid ? '<script src="/nm/mermaid/dist/mermaid.min.js"></script>' : ''}
 <script src="/static/client.js"></script>
 <script src="/nm/pagedjs/dist/paged.polyfill.js"></script>

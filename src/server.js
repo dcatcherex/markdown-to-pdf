@@ -4,7 +4,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { ROOT } from './paths.js';
 import { renderFile } from './render.js';
-import { listThemes, THEMES_DIR, themeData, setDraft, saveTheme } from './theme.js';
+import { listThemes, THEMES_DIR, themeData, setDraft, saveTheme, DEVICES } from './theme.js';
 import { bundledFonts, systemFonts } from './fonts.js';
 import { printToPdf } from './pdf.js';
 
@@ -48,13 +48,15 @@ export function listMarkdown(dir) {
   return out.sort((a, b) => a.localeCompare(b));
 }
 
-export const pdfPathFor = (mdFile, outDir) =>
-  path.join(outDir || path.dirname(mdFile), path.basename(mdFile).replace(/\.(md|markdown)$/i, '') + '.pdf');
+/** report.md → report.pdf; with a device: report-phone.pdf, report-tablet8.pdf, … */
+export const pdfPathFor = (mdFile, outDir, device) =>
+  path.join(outDir || path.dirname(mdFile), path.basename(mdFile).replace(/\.(md|markdown)$/i, '') + (device ? '-' + device : '') + '.pdf');
 
 /**
  * @param {object} o
  * @param {string} o.root     folder whose .md files are served
  * @param {string} [o.theme]  theme id/path that overrides frontmatter
+ * @param {string} [o.device] device preset (phone, tablet8, tablet10) that overrides frontmatter
  * @param {boolean} [o.cover] @param {boolean|number} [o.toc]
  * @param {string} [o.outDir]
  * @param {boolean} [o.watch] live reload
@@ -71,7 +73,7 @@ export function startServer(o) {
       if (p === '/') {
         const first = o.initialFile || listMarkdown(root)[0];
         if (!first) { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('No .md files in ' + root); }
-        res.writeHead(302, { location: '/view?' + new URLSearchParams({ file: first, theme: o.theme || '' }) });
+        res.writeHead(302, { location: '/view?' + new URLSearchParams({ file: first, theme: o.theme || '', device: o.device || '' }) });
         return res.end();
       }
 
@@ -82,6 +84,7 @@ export function startServer(o) {
         const dirRel = path.relative(root, path.dirname(abs)).split(path.sep).filter(Boolean).map(encodeURIComponent).join('/');
         const { html } = renderFile(abs, {
           theme: url.searchParams.get('theme') || o.theme || undefined,
+          device: url.searchParams.has('device') ? url.searchParams.get('device') || 'none' : o.device,
           mode: ['print', 'embed'].includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'preview',
           assetBase: '/files/' + (dirRel ? dirRel + '/' : ''),
           fileId, cover: o.cover, toc: o.toc,
@@ -97,6 +100,7 @@ export function startServer(o) {
 
       if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (p === '/api/files') return json(res, listMarkdown(root));
+      if (p === '/api/devices') return json(res, Object.entries(DEVICES).map(([id, d]) => ({ id, name: d.name, size: d.page.size })));
       if (p === '/api/themes') return json(res, listThemes().map(({ id, name }) => ({ id, name })));
 
       // ----- theme editor -----
@@ -122,9 +126,9 @@ export function startServer(o) {
       }
 
       if (p === '/api/export' && req.method === 'POST') {
-        const { file, theme } = await readJson(req);
+        const { file, theme, device } = await readJson(req);
         try {
-          const r = await exportOne(file, theme);
+          const r = await exportOne(file, theme, device);
           return json(res, { ok: true, out: r.out, pages: r.pages });
         } catch (e) {
           return json(res, { ok: false, error: e.message }, 500);
@@ -147,14 +151,18 @@ export function startServer(o) {
   });
 
   let port = 0;
-  const viewUrl = (fileId, theme, mode) =>
-    `http://127.0.0.1:${port}/view?` + new URLSearchParams({ file: fileId, theme: theme || o.theme || '', ...(mode ? { mode } : {}) });
+  // device: undefined → the server's --device, else the frontmatter; 'none' → the theme's own page size
+  const viewUrl = (fileId, theme, mode, device) => {
+    const dev = device ?? o.device;
+    return `http://127.0.0.1:${port}/view?` + new URLSearchParams({ file: fileId, theme: theme || o.theme || '', ...(dev ? { device: dev } : {}), ...(mode ? { mode } : {}) });
+  };
 
-  async function exportOne(fileId, theme) {
+  async function exportOne(fileId, theme, device) {
+    const dev = device ?? o.device ?? '';
     const abs = path.resolve(root, fileId);
-    const out = pdfPathFor(abs, o.outDir);
+    const out = pdfPathFor(abs, o.outDir, dev && dev !== 'none' ? dev : '');
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    return printToPdf(viewUrl(fileId, theme, 'print'), out);
+    return printToPdf(viewUrl(fileId, theme, 'print', dev), out);
   }
 
   // live reload: watch the documents folder and the themes folder
